@@ -30,6 +30,8 @@ let animId = null;
 ///////////////////////////////////////////////////////////////
 const drawTimeSpan = document.getElementById('draw-time');
 
+
+
 ///////////////////////////////////////////////////////////////
 // init
 ///////////////////////////////////////////////////////////////
@@ -54,6 +56,7 @@ function init() {
   frameCount = 0;
   totalDrawTime = 0;
 
+  uiUpdateSimMetadata(N, CELL_SIZE);
   anim();
 }
 
@@ -67,10 +70,6 @@ function anim() {
   const start = CONFIG.debug ? performance.now() : 0;
 
   ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-
-  // Future solver step will go right here so its time is included too:
-  // SOLVER.step();
-
   drawScalarField(SOLVER.testField, CONFIG.useImageBuffer);
 
   if (CONFIG.showGrid) {
@@ -81,7 +80,7 @@ function anim() {
     totalDrawTime += performance.now() - start;
     frameCount++;
     if (frameCount >= 60) {
-      updateDrawTimeUI(totalDrawTime / frameCount, 3);
+      uiUpdateDebugStats(totalDrawTime / frameCount, 3);
       frameCount = 0;
       totalDrawTime = 0;
     }
@@ -149,11 +148,30 @@ function drawGrid(lineWidth, color) {
 
 
 ///////////////////////////////////////////////////////////////
-// UI FUNCTIONS
+// UI HELPER FUNCTIONS
 ///////////////////////////////////////////////////////////////
-function updateDrawTimeUI(drawTime, decimalPlace) {
-  drawTimeSpan.innerText = drawTime.toFixed((decimalPlace || 2));
+// helper to convert DOM element coords to cell index
+// returns cell index
+function getCellFromDOMCoordinates(x, y) {
+  const N = CONFIG.numCells;
+  const i = Math.max(1, Math.min(N, ((x / CELL_SIZE) | 0) + 1));
+  const j = Math.max(1, Math.min(N, ((y / CELL_SIZE) | 0) + 1));
+
+  return SOLVER.IX(i, j);
+}
+
+function handleCanvasInteraction(mouse) {
+  const cellIndex = getCellFromDOMCoordinates(mouse.x, mouse.y);
+
+  if (mouse.button === 0) {
+    // Left click: add density
+    SOLVER.testField[cellIndex] = Math.min(1.0, SOLVER.testField[cellIndex] + 0.5);
+  } else if (mouse.button === 2) {
+    // Right click: remove density
+    SOLVER.testField[cellIndex] = Math.max(0.0, SOLVER.testField[cellIndex] - 0.5);
+  }
 }
 
 setupUI(init);
+setupCanvasMouse(canvas, handleCanvasInteraction);
 init();
