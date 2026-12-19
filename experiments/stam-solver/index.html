@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stam Solver</title>
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+    <h1>Stam Solver</h1>
+    <h2>Jake Wagoner</h2>
+    <p>A fluid simulation based on Jos Stam's paper "Real-Time Fluid Dynamics for Games"</p>
+    <p>Interact with the canvas below using left click to add density. Right click removes density.</p>
+
+    <div class="controls">
+        <label>
+            <input type="checkbox" id="debug-toggle" checked> Debug Mode
+        </label>
+        <label>
+            <input type="checkbox" id="grid-toggle" checked> Show Grid
+        </label>
+        <label>
+            <input type="checkbox" id="img-render-toggle" checked> Use ImageData Buffer
+        </label>
+        <label>
+            Grid Resolution:
+            <select id="num-cells-select">
+                <option value="32">32 x 32</option>
+                <option value="64" selected>64 x 64</option>
+                <option value="128">128 x 128</option>
+                <option value="256">256 x 256</option>
+            </select>
+        </label>
+        <button id="reset-btn">Reset Simulation</button>
+    </div>
+
+    <div class="canvas-container">
+        <canvas id="canvas" width="768" height="768"></canvas>
+    </div>
+
+    <div class="debug-info" id="debug-panel">
+        <h2>DEBUGGING INFORMATION</h2>
+        <p>AVERAGE DRAW TIME: <span id="draw-time">-1</span>ms</p>
+    </div>
+
+    <script src="fluidsolver.js"></script>
+    <script src="ui.js"></script>
+    <script src="index.js"></script>
+</body>
+</html>
