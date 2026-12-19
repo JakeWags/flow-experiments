@@ -36,23 +36,20 @@ const drawTimeSpan = document.getElementById('draw-time');
 // init
 ///////////////////////////////////////////////////////////////
 function init() {
-  // Cancel existing loop if re-initializing on reset/resize
   if (animId) cancelAnimationFrame(animId);
 
   const N = CONFIG.numCells;
   CELL_SIZE = CANVAS_SIZE / N;
 
-  // Re-initialize solver
   SOLVER = new FluidSolver(N);
   SOLVER.makeFakeField();
+  SOLVER.makeFakeVelocityField();
 
-  // Re-initialize off-screen canvas & ImageData for new resolution
   simCanvas.width = N;
   simCanvas.height = N;
   img = simCtx.createImageData(N, N);
   buf32 = new Uint32Array(img.data.buffer);
 
-  // Reset timing metrics
   frameCount = 0;
   totalDrawTime = 0;
 
@@ -71,6 +68,10 @@ function anim() {
 
   ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
   drawScalarField(SOLVER.testField, CONFIG.useImageBuffer);
+
+  if (CONFIG.showVelocity) {
+    drawVelocityField(SOLVER.u, SOLVER.v);
+  }
 
   if (CONFIG.showGrid) {
     drawGrid(1, 'rgba(0, 200, 0, 0.2)');
@@ -122,6 +123,35 @@ function drawScalarField(field, toImg) {
     simCtx.putImageData(img, 0, 0);
     ctx.drawImage(simCanvas, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
   }
+}
+
+function drawVelocityField(uField, vField, scale = 500, color = 'rgba(255, 80, 80, 0.8)') {
+  const N = CONFIG.numCells;
+  // Aim for at most 32 arrows across the canvas so high-res grids stay readable & fast
+  const step = Math.max(1, (N / 32) | 0);
+  const halfCell = CELL_SIZE * 0.5;
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+
+  for (let j = 1; j <= N; j += step) {
+    const cy = (j - 1) * CELL_SIZE + halfCell;
+    for (let i = 1; i <= N; i += step) {
+      const idx = SOLVER.IX(i, j);
+      const u = uField[idx];
+      const v = vField[idx];
+
+      // Skip near-zero velocities to save path segments
+      if (u * u + v * v < 1e-8) continue;
+
+      const cx = (i - 1) * CELL_SIZE + halfCell;
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + u * scale, cy + v * scale);
+    }
+  }
+
+  ctx.stroke();
 }
 
 // debugging function for drawing the grid overlay

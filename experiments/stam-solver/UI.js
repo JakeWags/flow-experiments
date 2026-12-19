@@ -1,6 +1,7 @@
 const CONFIG = {
   debug: true,
   showGrid: true,
+  showVelocity: false,
   useImageBuffer: true,
   numCells: 64
 };
@@ -11,6 +12,7 @@ let debugEls = {};
 function setupUI(onResetCallback) {
   const debugToggle = document.getElementById('debug-toggle');
   const gridToggle = document.getElementById('grid-toggle');
+  const velocityToggle = document.getElementById('velocity-toggle');
   const imgRenderToggle = document.getElementById('img-render-toggle');
   const numCellsSelect = document.getElementById('num-cells-select');
   const resetBtn = document.getElementById('reset-btn');
@@ -27,6 +29,7 @@ function setupUI(onResetCallback) {
   // Sync initial UI state with CONFIG
   debugToggle.checked = CONFIG.debug;
   gridToggle.checked = CONFIG.showGrid;
+  velocityToggle.checked = CONFIG.showVelocity;
   imgRenderToggle.checked = CONFIG.useImageBuffer;
   numCellsSelect.value = String(CONFIG.numCells);
   syncDebugVisibility();
@@ -38,6 +41,10 @@ function setupUI(onResetCallback) {
 
   gridToggle.addEventListener('change', (e) => {
     CONFIG.showGrid = e.target.checked;
+  });
+
+  velocityToggle.addEventListener('change', (e) => {
+    CONFIG.showVelocity = e.target.checked;
   });
 
   imgRenderToggle.addEventListener('change', (e) => {
