@@ -41,8 +41,9 @@ function init() {
   const N = CONFIG.numCells;
   CELL_SIZE = CANVAS_SIZE / N;
 
-  SOLVER = new FluidSolver(N);
+  SOLVER = new FluidSolver(N, CONFIG.dt, CONFIG.diffusion, CONFIG.iterations);
   SOLVER.makeFakeField();
+  SOLVER.p.set(SOLVER.testField);
   SOLVER.makeFakeVelocityField();
 
   simCanvas.width = N;
@@ -67,7 +68,7 @@ function anim() {
   const start = CONFIG.debug ? performance.now() : 0;
 
   ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-  drawScalarField(SOLVER.testField, CONFIG.useImageBuffer);
+  drawScalarField(SOLVER.p, CONFIG.useImageBuffer);
 
   if (CONFIG.showVelocity) {
     drawVelocityField(SOLVER.u, SOLVER.v);
@@ -86,6 +87,8 @@ function anim() {
       totalDrawTime = 0;
     }
   }
+
+  SOLVER.diffuseStep();
 
   animId = window.requestAnimationFrame(anim);
 }
@@ -192,13 +195,14 @@ function getCellFromDOMCoordinates(x, y) {
 
 function handleCanvasInteraction(mouse) {
   const cellIndex = getCellFromDOMCoordinates(mouse.x, mouse.y);
+  const density = SOLVER.p;
 
   if (mouse.button === 0) {
     // Left click: add density
-    SOLVER.testField[cellIndex] = Math.min(1.0, SOLVER.testField[cellIndex] + 0.5);
+    density[cellIndex] = Math.min(1.0, density[cellIndex] + 0.5);
   } else if (mouse.button === 2) {
     // Right click: remove density
-    SOLVER.testField[cellIndex] = Math.max(0.0, SOLVER.testField[cellIndex] - 0.5);
+    density[cellIndex] = Math.max(0.0, density[cellIndex] - 0.5);
   }
 }
 

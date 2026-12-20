@@ -3,7 +3,10 @@ const CONFIG = {
   showGrid: true,
   showVelocity: false,
   useImageBuffer: true,
-  numCells: 64
+  numCells: 64,
+  dt: 0.25, // time step
+  diffusion: 0.0005, // diffuse component
+  iterations: 20,  // linear solve iterations
 };
 
 // Cached debug DOM references

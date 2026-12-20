@@ -1,8 +1,11 @@
 // Jos Stam style fluid solver
 class FluidSolver {
     // NUM_CELLS is the number of cells in a single dimension
-    constructor(NUM_CELLS) {
+    constructor(NUM_CELLS, dt, diff, iterations) {
         this.N = NUM_CELLS;
+        this.dt = dt;
+        this.diff = diff;
+        this.iterations = iterations;
 
         // total number of cells with 2 row/col padding
         this.NUM_CELLS = (this.N + 2) * (this.N + 2);
@@ -11,10 +14,67 @@ class FluidSolver {
         this.u = new Float32Array(this.NUM_CELLS); // x-velocity
         this.v = new Float32Array(this.NUM_CELLS); // y-velocity
         this.p = new Float32Array(this.NUM_CELLS); // density
+
+        // buffers for storing the untouched array during solve
+        this.uPrev = new Float32Array(this.NUM_CELLS); // x-velocity
+        this.vPrev = new Float32Array(this.NUM_CELLS); // y-velocity
+        this.pPrev = new Float32Array(this.NUM_CELLS); // density
     }
 
     IX(i, j) {
         return ((i + (this.N+2) * j))
+    }
+
+    // Gauss-Seidel Relaxtion method for linear solving
+    // params:
+    //  b  - boundary
+    //  x  - current array
+    //  x0 - previous array
+    //  a  - neighbor weight
+    gaussSeidelLinearSolve(b, x, x0, a) {
+        for (let k = 0; k < this.iterations; k++) {
+            for (let i = 1; i <= this.N; i++) {
+                for (let j = 1; j <= this.N; j++) {
+                    x[this.IX(i,j)] = (x0[this.IX(i,j)] + a*(x[this.IX(i-1,j)]+x[this.IX(i+1,j)]+
+x[this.IX(i,j-1)]+x[this.IX(i,j+1)]))/(1+4*a);
+                }
+            }
+            this.setBoundary(b,x);
+        }
+    }
+
+    // diffuse solver using linear Gauss-Seidel relaxation
+    diffuse(b, x, x0) {
+        const a = this.dt*this.diff*this.N*this.N;
+        
+        this.gaussSeidelLinearSolve(b, x, x0, a);
+    }
+
+    diffuseStep() {
+        this.pPrev.set(this.p);
+        this.diffuse(0, this.p, this.pPrev);
+    }
+
+    // Set boundary condition as the walls
+    setBoundary(b, x) {
+        for (let i = 1; i <= this.N; i++) {
+            x[this.IX(0, i)] = (b === 1) ?
+                -x[this.IX(1, i)] : x[this.IX(1, i)];
+
+            x[this.IX(this.N + 1, i)] = (b === 1) ?
+                -x[this.IX(this.N, i)] : x[this.IX(this.N, i)];
+
+            x[this.IX(i, 0)] = (b === 2) ?
+                -x[this.IX(i, 1)] : x[this.IX(i, 1)];
+
+            x[this.IX(i, this.N + 1)] = (b === 2) ?
+                -x[this.IX(i, this.N)] : x[this.IX(i, this.N)];
+        }
+
+        x[this.IX(0, 0)] = 0.5 * (x[this.IX(1, 0)] + x[this.IX(0, 1)]);
+        x[this.IX(0, this.N + 1)] = 0.5 * (x[this.IX(1, this.N + 1)] + x[this.IX(0, this.N)]);
+        x[this.IX(this.N + 1, 0)] = 0.5 * (x[this.IX(this.N, 0)] + x[this.IX(this.N + 1, 1)]);
+        x[this.IX(this.N + 1, this.N + 1)] = 0.5 * (x[this.IX(this.N, this.N + 1)] + x[this.IX(this.N + 1, this.N)]);
     }
 
     // debugging function for a fake generic scalar field
