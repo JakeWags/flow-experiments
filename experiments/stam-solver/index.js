@@ -130,29 +130,27 @@ function drawVelocityField(uField, vField, scale = 500, color = 'rgba(255, 80, 8
   const N = CONFIG.numCells;
   // Aim for at most 32 arrows across the canvas so high-res grids stay readable & fast
   const step = Math.max(1, (N / 32) | 0);
-  const halfCell = CELL_SIZE * 0.5;
 
   ctx.strokeStyle = color;
+  ctx.fillStyle = color;
   ctx.lineWidth = 1;
   ctx.beginPath();
 
-  for (let j = 1; j <= N; j += step) {
-    const cy = (j - 1) * CELL_SIZE + halfCell;
-    for (let i = 1; i <= N; i += step) {
-      const idx = SOLVER.IX(i, j);
-      const u = uField[idx];
-      const v = vField[idx];
+  for (let j = 1; j <= SOLVER.N; j += step) {
+      for (let i = 1; i <= SOLVER.N; i += step) {
+        const k = SOLVER.IX(i, j);
+        const dx = uField[k] * scale;
+        const dy = vField[k] * scale;
 
-      // Skip near-zero velocities to save path segments
-      if (u * u + v * v < 1e-8) continue;
-
-      const cx = (i - 1) * CELL_SIZE + halfCell;
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + u * scale, cy + v * scale);
+        const x = (i - 0.5) * CELL_SIZE;
+        const y = (j - 0.5) * CELL_SIZE;
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + dx, y + dy);
+        ctx.fillRect(x + dx - 1.5, y + dy - 1.5, 3, 3);
+      }
     }
-  }
 
-  ctx.stroke();
+    ctx.stroke();
 }
 
 // debugging function for drawing the grid overlay
