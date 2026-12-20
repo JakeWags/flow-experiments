@@ -5,7 +5,7 @@ const CONFIG = {
   useImageBuffer: true,
   numCells: 64,
   dt: 0.25, // time step
-  diffusion: 0.00025, // diffuse component
+  diffusion: 0.00005, // diffuse component
   iterations: 20,  // linear solve iterations
 };
 

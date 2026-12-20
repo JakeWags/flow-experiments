@@ -20,6 +20,8 @@ let frameCount = 0;
 let totalDrawTime = 0;
 let animId = null;
 
+const VELOCITY_SCALE = 0.05;
+
 ///////////////////////////////////////////////////////////////
 // init
 ///////////////////////////////////////////////////////////////
@@ -30,7 +32,7 @@ function init() {
   CELL_SIZE = CANVAS_SIZE / N;
 
   SOLVER = new FluidSolver(N, CONFIG.dt, CONFIG.diffusion, CONFIG.iterations);
-  SOLVER.makeFakeVelocityField();
+  // SOLVER.makeFakeVelocityField();
 
   simCanvas.width = N;
   simCanvas.height = N;
@@ -178,17 +180,36 @@ function getCellFromDOMCoordinates(x, y) {
   return SOLVER.IX(i, j);
 }
 
-function handleCanvasInteraction(mouse) {
-  const cellIndex = getCellFromDOMCoordinates(mouse.x, mouse.y);
+// get mouse movement from the previous mouse position
+function getMouseMovement(mouse) {
+  return {
+    x: (mouse.x - mouse.prevX),
+    y: (mouse.y - mouse.prevY)
+  }
+}
+
+function handleClick(mouse, cellIndex) {
   const density = SOLVER.p;
+  const u = SOLVER.u;
+  const v = SOLVER.v;
 
   if (mouse.button === 0) {
     // Left click: add density
     density[cellIndex] = Math.min(1.0, density[cellIndex] + 0.5);
+    const impulse = getMouseMovement(mouse);
+    u[cellIndex] = impulse.x * VELOCITY_SCALE;
+    v[cellIndex] = impulse.y * VELOCITY_SCALE;
+
   } else if (mouse.button === 2) {
     // Right click: remove density
     density[cellIndex] = Math.max(0.0, density[cellIndex] - 0.5);
   }
+}
+
+function handleCanvasInteraction(mouse) {
+  const cellIndex = getCellFromDOMCoordinates(mouse.x, mouse.y);
+
+  handleClick(mouse, cellIndex)
 }
 
 setupUI(init);
