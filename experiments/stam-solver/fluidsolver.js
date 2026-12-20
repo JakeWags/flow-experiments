@@ -36,7 +36,15 @@ class FluidSolver {
     }
 
     velocityStep() {
+        this.uPrev.set(this.u);
+        this.vPrev.set(this.v);
+        this.diffuse(1, this.u, this.uPrev);
+        this.diffuse(2, this.v, this.vPrev);
 
+        this.uPrev.set(this.u);
+        this.vPrev.set(this.v);
+        this.advect(1, this.u, this.uPrev, this.uPrev, this.vPrev);
+        this.advect(2, this.v, this.vPrev, this.uPrev, this.vPrev);
     }
 
     ///////////////////////////////////////////////////////////////
