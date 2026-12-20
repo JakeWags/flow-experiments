@@ -42,8 +42,6 @@ function init() {
   CELL_SIZE = CANVAS_SIZE / N;
 
   SOLVER = new FluidSolver(N, CONFIG.dt, CONFIG.diffusion, CONFIG.iterations);
-  SOLVER.makeFakeField();
-  SOLVER.p.set(SOLVER.testField);
   SOLVER.makeFakeVelocityField();
 
   simCanvas.width = N;

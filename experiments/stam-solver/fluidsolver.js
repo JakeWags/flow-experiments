@@ -25,6 +25,71 @@ class FluidSolver {
         return ((i + (this.N+2) * j))
     }
 
+    ///////////////////////////////////////////////////////////////
+    // STEPS
+    ///////////////////////////////////////////////////////////////
+    diffuseStep() {
+        this.pPrev.set(this.p);
+        this.diffuse(0, this.p, this.pPrev);
+        this.pPrev.set(this.p);
+        this.advect(0, this.p, this.pPrev, this.u, this.v);
+    }
+
+    velocityStep() {
+
+    }
+
+    ///////////////////////////////////////////////////////////////
+    // Diffusion, Advection, Projection
+    ///////////////////////////////////////////////////////////////
+    // diffuse solver using linear Gauss-Seidel relaxation
+    diffuse(b, x, x0) {
+        const a = this.dt*this.diff*this.N*this.N;
+        
+        this.gaussSeidelLinearSolve(b, x, x0, a);
+    }
+
+    // Semi-Lagrangian advection (from Stam)
+    advect(b, d, d0, u, v) {
+        // dt0 represents grid cells
+        const dt0 = this.dt * this.N;
+        
+        for(let i = 1; i <= this.N; i++) {
+            for (let j = 1; j <= this.N; j++) {
+                // backtrace along one time step
+                let x = i - dt0 * u[this.IX(i,j)];
+                let y = j - dt0 * v[this.IX(i,j)];
+
+                // clamp x
+                if (x < 0.5)
+                    x = 0.5;
+                if (x > this.N + 0.5)
+                    x = this.N + 0.5;
+
+                const i0 = Math.floor(x);
+                const i1 = i0 + 1;
+
+                // clamp y
+                if (y < 0.5)
+                    y = 0.5;
+                if (y > this.N + 0.5)
+                    y = this.N + 0.5;
+
+                const j0 = Math.floor(y);
+                const j1 = j0 + 1;
+                const s1 = x - i0;
+                const s0 = 1 - s1;
+                const t1 = y - j0;
+                const t0 = 1 - t1;
+
+                // Bilinear interpolation
+                d[this.IX(i, j)] = s0 * (t0 * d0[this.IX(i0, j0)] + t1 * d0[this.IX(i0, j1)]) +
+                    s1 * (t0 * d0[this.IX(i1, j0)] + t1 * d0[this.IX(i1, j1)]);
+            }
+        }
+        this.setBoundary(b, d);
+    }
+
     // Gauss-Seidel Relaxtion method for linear solving
     // params:
     //  b  - boundary
@@ -41,18 +106,6 @@ x[this.IX(i,j-1)]+x[this.IX(i,j+1)]))/(1+4*a);
             }
             this.setBoundary(b,x);
         }
-    }
-
-    // diffuse solver using linear Gauss-Seidel relaxation
-    diffuse(b, x, x0) {
-        const a = this.dt*this.diff*this.N*this.N;
-        
-        this.gaussSeidelLinearSolve(b, x, x0, a);
-    }
-
-    diffuseStep() {
-        this.pPrev.set(this.p);
-        this.diffuse(0, this.p, this.pPrev);
     }
 
     // Set boundary condition as the walls
