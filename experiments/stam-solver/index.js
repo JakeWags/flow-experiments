@@ -86,6 +86,7 @@ function anim() {
     }
   }
 
+  SOLVER.velocityStep();
   SOLVER.diffuseStep();
 
   animId = window.requestAnimationFrame(anim);

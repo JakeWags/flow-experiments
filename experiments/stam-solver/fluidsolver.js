@@ -40,11 +40,13 @@ class FluidSolver {
         this.vPrev.set(this.v);
         this.diffuse(1, this.u, this.uPrev);
         this.diffuse(2, this.v, this.vPrev);
+        this.project(this.u, this.v, this.uPrev, this.vPrev);
 
         this.uPrev.set(this.u);
         this.vPrev.set(this.v);
         this.advect(1, this.u, this.uPrev, this.uPrev, this.vPrev);
         this.advect(2, this.v, this.vPrev, this.uPrev, this.vPrev);
+        this.project(this.u, this.v, this.uPrev, this.vPrev);
     }
 
     ///////////////////////////////////////////////////////////////
@@ -54,7 +56,7 @@ class FluidSolver {
     diffuse(b, x, x0) {
         const a = this.dt*this.diff*this.N*this.N;
         
-        this.gaussSeidelLinearSolve(b, x, x0, a);
+        this.gaussSeidelLinearSolve(b, x, x0, a, 1+(4*a));
     }
 
     // Semi-Lagrangian advection (from Stam)
@@ -98,18 +100,43 @@ class FluidSolver {
         this.setBoundary(b, d);
     }
 
+    // velocity fields should be mass conserving
+    // so we calculate the velocity's divergence, solve for the pressure gradient, then subtract taht from the velocity field
+    project(u, v, p, div) {
+        for(let i = 1; i <= this.N; i++) {
+            for(let j = 1; j <= this.N; j++) {
+                div[this.IX(i,j)] = -0.5*(u[this.IX(i+1,j)]-u[this.IX(i-1,j)]+v[this.IX(i,j+1)]-v[this.IX(i,j-1)])/this.N;
+                p[this.IX(i,j)] = 0;
+            }
+        }
+
+        this.setBoundary(0, div);
+        this.setBoundary(0, p);
+
+        this.gaussSeidelLinearSolve(0, p, div, 1, 4 );
+
+        for(let i = 1; i <= this.N; i++) {
+            for(let j = 1; j <= this.N; j++) {
+                u[this.IX(i,j)] -= 0.5*this.N*(p[this.IX(i+1,j)]-p[this.IX(i-1,j)]);
+                v[this.IX(i,j)] -= 0.5*this.N*(p[this.IX(i,j+1)]-p[this.IX(i,j-1)]);
+            }
+        }
+        this.setBoundary(1, u);
+        this.setBoundary(2, v);
+    }
+
     // Gauss-Seidel Relaxtion method for linear solving
     // params:
     //  b  - boundary
     //  x  - current array
     //  x0 - previous array
     //  a  - neighbor weight
-    gaussSeidelLinearSolve(b, x, x0, a) {
+    gaussSeidelLinearSolve(b, x, x0, a, c) {
         for (let k = 0; k < this.iterations; k++) {
             for (let i = 1; i <= this.N; i++) {
                 for (let j = 1; j <= this.N; j++) {
                     x[this.IX(i,j)] = (x0[this.IX(i,j)] + a*(x[this.IX(i-1,j)]+x[this.IX(i+1,j)]+
-x[this.IX(i,j-1)]+x[this.IX(i,j+1)]))/(1+4*a);
+x[this.IX(i,j-1)]+x[this.IX(i,j+1)]))/c;
                 }
             }
             this.setBoundary(b,x);
